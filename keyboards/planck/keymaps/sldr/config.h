@@ -52,7 +52,6 @@
 #undef ENCODER_PRESENT
 
 // Combo handling
-#define COMBO_COUNT 5
 #define COMBO_TERM 50
 
 // Allow the Make keycode

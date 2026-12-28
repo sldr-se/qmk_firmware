@@ -14,6 +14,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include QMK_KEYBOARD_H
+#include "sldr_combos.h"
 
 // Higher layers win, so the order matters.
 enum layers {
@@ -37,22 +38,6 @@ enum custom_keycodes {
 #define KCLCA C(KC_LALT)
 #define ESCFN LT(_FN, KC_ESC)
 #define KCOSL OSL(_OSM)
-
-// COMBOS /////////////////////////////////////////////////////////////////////
-
-const uint16_t PROGMEM ao_combo[] = {KC_A, KC_O, COMBO_END};
-const uint16_t PROGMEM ae_combo[] = {KC_A, KC_E, COMBO_END};
-const uint16_t PROGMEM eo_combo[] = {KC_E, KC_O, COMBO_END};
-const uint16_t PROGMEM ej_combo[] = {KC_E, KC_J, COMBO_END};
-const uint16_t PROGMEM ss_combo[] = {KC_LSFT, KC_RSFT, COMBO_END};
-
-combo_t key_combos[] = {
-  COMBO(ao_combo, RALT(KC_W)),    // Å, å
-  COMBO(ae_combo, RALT(KC_A)),    // Ä, ä
-  COMBO(eo_combo, RALT(KC_O)),    // Ö, ö
-  COMBO(ej_combo, RALT(KC_G)),    // É, é
-  COMBO(ss_combo, KC_CAPS),       // Caps via both shifts
-};
 
 // KEYMAPS ////////////////////////////////////////////////////////////////////
 
