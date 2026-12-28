@@ -31,6 +31,7 @@
 #define WM_LED_HSV 5, 255, 255
 #define QW_LED_HSV 100, 255, 255
 #define OSM_LED_HSV HSV_GREEN
+#define MAC_LED_HSV 0, 0, 128
 
 // Effects. The number added picks a variant of the effect.
 #define STATIC_EFFECT RGBLIGHT_MODE_STATIC_LIGHT

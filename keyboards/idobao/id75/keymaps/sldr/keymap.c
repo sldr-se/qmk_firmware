@@ -92,7 +92,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------|
  * |        |        |        |        |        |        |        | [      | ]      | MINS   | EQL    |        | NUM -  | NUM +  | RGB TOG|
  * |--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------|
- * |        |        |        |        |        |        |        | (      | )      |        |        |        | F11    | F12    |        |
+ * |        | MAC    |        |        |        |        |        | (      | )      |        |        |        | F11    | F12    |        |
  * |--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------+--------|
  * |        |        |        |        | [TRNS] |        |        | [TRNS] | HOME   | PG UP  | PG DN  | END    | L DOWN | L UP   | BUILD  |
  * '--------------------------------------------------------------------------------------------------------------------------------------'
@@ -102,7 +102,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     _______, KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,   KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_DEL,  KC_DEL,  _______, QK_BOOT,
     _______, SKY_S1,  SKY_MK,  SKY_MK2, _______, _______, _______, _______, _______, _______, _______, _______, KC_PSLS, KC_PAST, KC_INS,
     _______, _______, _______, _______, _______, _______, _______, KC_LBRC, KC_RBRC, KC_MINS, KC_EQL,  _______, KC_PMNS, KC_PPLS, UG_TOGG,
-    _______, _______, _______, _______, _______, _______, _______, KC_LPRN, KC_RPRN, _______, _______, _______, KC_F11,  KC_F12,  _______,
+    _______, CG_TOGG, _______, _______, _______, _______, _______, KC_LPRN, KC_RPRN, _______, _______, _______, KC_F11,  KC_F12,  _______,
     _______, _______, _______, _______, _______, _______, _______, _______, KC_HOME, KC_PGUP, KC_PGDN, KC_END,  LY_DN,   LY_UP,   QK_MAKE
   ),
 
@@ -132,12 +132,21 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 // LIGHTING ///////////////////////////////////////////////////////////////////
 
 // The only place that picks lights, apart from the bootloader warning below.
-// Everything is derived from the active layers and the host's Caps Lock state,
-// so there is nothing to keep in sync.
+// Everything is derived from the active layers, the Ctrl/Cmd swap and the
+// host's Caps Lock state, so there is nothing to keep in sync.
 //
 // Always use the _noeeprom functions here: the others write to EEPROM on every
 // call, and it only survives about 100k writes.
 static void update_lighting(layer_state_t layers, bool caps) {
+  hsv_t color = {QW_LED_HSV};
+  if (layer_state_cmp(layers, _OSM)) {
+    color = (hsv_t){OSM_LED_HSV};
+  } else if (keymap_config.swap_lctl_lgui) {
+    color = (hsv_t){MAC_LED_HSV};
+  } else if (layer_state_cmp(layers, _WM)) {
+    color = (hsv_t){WM_LED_HSV};
+  }
+
   uint8_t mode = STATIC_EFFECT;
   if (layer_state_cmp(layers, _FN)) {
     mode = FN_EFFECT;
@@ -145,17 +154,14 @@ static void update_lighting(layer_state_t layers, bool caps) {
     mode = CAPS_EFFECT;
   }
 
-  // Setting the mode restarts its animation, so only do it on a change.
+  // Breathing ignores brightness changes, so new colors are set in static
+  // mode. Both of these restart the animation, so only do them on a change.
+  if (rgblight_get_hue() != color.h || rgblight_get_sat() != color.s || rgblight_get_val() != color.v) {
+    rgblight_mode_noeeprom(STATIC_EFFECT);
+    rgblight_sethsv_noeeprom(color.h, color.s, color.v);
+  }
   if (rgblight_get_mode() != mode) {
     rgblight_mode_noeeprom(mode);
-  }
-
-  if (layer_state_cmp(layers, _OSM)) {
-    rgblight_sethsv_noeeprom(OSM_LED_HSV);
-  } else if (layer_state_cmp(layers, _WM)) {
-    rgblight_sethsv_noeeprom(WM_LED_HSV);
-  } else {
-    rgblight_sethsv_noeeprom(QW_LED_HSV);
   }
 }
 

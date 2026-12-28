@@ -38,6 +38,12 @@ so the operators live on the function layer.
 
 "Nothing" means the key does the same as without FN.
 
+## Mac mode
+
+FN + Z swaps Ctrl and Cmd (Super), so copy and paste stay under the same finger
+on a Mac. The board remembers it when unplugged, and the lights turn white until
+you press it again.
+
 ## Combos
 
 | Keys        | Result    |
@@ -54,7 +60,7 @@ them in the right places.
 ## Blinkenlights
 
 Color shows the layer: orange for Workman, cyan-ish for QWERTY, green for
-one-shot, and red when waiting to be flashed.
+one-shot, white in Mac mode, and red when waiting to be flashed.
 
 The effect shows the rest: a snake while FN is held, breathing while Caps Lock
 is on.

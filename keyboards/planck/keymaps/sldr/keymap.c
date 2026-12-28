@@ -144,7 +144,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------+------+------+------+------+------+------|
  * |      |      |      |Aud on|Audoff|AGnorm|AGswap|MuSlow|MuFast|MuLow |MuHigh|      |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |      |      |Mus on|Musoff| Muse |      |      | MWUp | MWDn |      |      |
+ * |      | Mac  |      |Mus on|Musoff| Muse |      |      | MWUp | MWDn |      |      |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
  * |      |      |      |      |      |Lclick|Rclick|      | MLeft| M/LUp| M/LDn| MRght|
  * `-----------------------------------------------------------------------------------'
@@ -152,7 +152,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 [_ADJUST] = LAYOUT_planck_grid(
     QK_MAKE, QK_BOOT, DB_TOGG, _______, _______, _______, _______, _______, _______, _______, _______, MS_TOG,
     _______, _______, _______, AU_ON,   AU_OFF,  AG_NORM, AG_SWAP, MUS_SLO, MUS_FST, MUS_LO,  MUS_HI,  _______,
-    _______, _______, _______, MU_ON,   MU_OFF,  MUS_TOG, _______, _______, MS_WHLU, MS_WHLD, _______, _______,
+    _______, CG_TOGG, _______, MU_ON,   MU_OFF,  MUS_TOG, _______, _______, MS_WHLU, MS_WHLD, _______, _______,
     _______, _______, _______, _______, _______, MS_BTN1, MS_BTN2, _______, MS_LEFT, LY_UP,   LY_DN,   MS_RGHT
 )
 
