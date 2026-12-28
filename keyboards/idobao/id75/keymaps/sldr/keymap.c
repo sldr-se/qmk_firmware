@@ -15,72 +15,20 @@
  */
 #include QMK_KEYBOARD_H
 
-// Keyboard Layers
-#define _QW 0
-#define _WM 1
-#define _FN 2
-#define _OSM 3
+// Higher layers win, so the order matters.
+enum layers {
+  _QW,    // QWERTY, always on at the bottom
+  _WM,    // Workman, overlaid on QWERTY
+  _FN,    // Function keys, held
+  _OSM,   // One-shot
+};
 
-// Modifier macros
-#define _MOD_LCTL 0x1
-#define _MOD_LSFT 0x2
-#define _MOD_LALT 0x4
-#define _MOD_LGUI 0x8
-#define _MOD_RCTL 0x10
-#define _MOD_RSFT 0x20
-#define _MOD_RALT 0x40
-#define _MOD_RGUI 0x80
-
-// Variable declarations
-static uint8_t prev_mode;
-static bool caps;
-static uint8_t topmost_active_layer;
-
-// Caps effect control
-void caps_effect_toggle(void);
-
-// Compose effect control
-void compose_cycle(void);
-
-// Color triple decomposer
-void decompose_triple(uint8_t, uint8_t, uint8_t, uint8_t*, uint8_t*, uint8_t*);
-
-// Layer manager function
-void move_layer(bool up);
-
-// Custom keycodes
 enum custom_keycodes {
-    LY_UP = SAFE_RANGE
-  , LY_DN
-  , RESET
-  , SKY_S1     // Skyrim, sell 1
-  , SKY_MK     // Skyrim, make thing
-  , SKY_MK2    // Skyrim, make thing but differently
-  , HLP_AR1    // Helper arrow ->
-  , HLP_AR2    // Helper arrow =>
-};
-
-// Combo things
-enum combos {
-  AO_ARING,       // Å, å
-  AE_ADIAE,       // Ä, ä
-  EO_ODIAE,       // Ö, ö
-  EJ_EACUT,       // É, é
-  SS_CAPS         // Caps via shifts
-};
-
-const uint16_t PROGMEM ao_combo[]  = {KC_A, KC_O, COMBO_END};       // Å, å
-const uint16_t PROGMEM ae_combo[]  = {KC_A, KC_E, COMBO_END};       // Ä, ä
-const uint16_t PROGMEM eo_combo[]  = {KC_E, KC_O, COMBO_END};       // Ö, ö
-const uint16_t PROGMEM ej_combo[]  = {KC_E, KC_J, COMBO_END};       // É, é
-const uint16_t PROGMEM ss_combo[]  = {KC_LSFT, KC_RSFT, COMBO_END}; // Caps
-
-combo_t key_combos[COMBO_COUNT] = {
-  [AO_ARING] = COMBO_ACTION(ao_combo),      // Å, å
-  [AE_ADIAE] = COMBO_ACTION(ae_combo),      // Ä, ä
-  [EO_ODIAE] = COMBO_ACTION(eo_combo),      // Ö, ö
-  [EJ_EACUT] = COMBO_ACTION(ej_combo),      // É, é
-  [SS_CAPS] = COMBO_ACTION(ss_combo)        // Caps
+  LY_UP = SAFE_RANGE,   // Go up a layer
+  LY_DN,                // Go down a layer
+  SKY_S1,               // Skyrim, sell 1
+  SKY_MK,               // Skyrim, make thing
+  SKY_MK2,              // Skyrim, make thing but differently
 };
 
 // Helper macros
@@ -89,8 +37,24 @@ combo_t key_combos[COMBO_COUNT] = {
 #define KCLCA C(KC_LALT)
 #define ESCFN LT(_FN, KC_ESC)
 #define KCOSL OSL(_OSM)
-#define CLSFT C(KC_LSFT)
-#define KCMEH LCA(KC_LSFT)
+
+// COMBOS /////////////////////////////////////////////////////////////////////
+
+const uint16_t PROGMEM ao_combo[] = {KC_A, KC_O, COMBO_END};
+const uint16_t PROGMEM ae_combo[] = {KC_A, KC_E, COMBO_END};
+const uint16_t PROGMEM eo_combo[] = {KC_E, KC_O, COMBO_END};
+const uint16_t PROGMEM ej_combo[] = {KC_E, KC_J, COMBO_END};
+const uint16_t PROGMEM ss_combo[] = {KC_LSFT, KC_RSFT, COMBO_END};
+
+combo_t key_combos[] = {
+  COMBO(ao_combo, RALT(KC_W)),    // Å, å
+  COMBO(ae_combo, RALT(KC_A)),    // Ä, ä
+  COMBO(eo_combo, RALT(KC_O)),    // Ö, ö
+  COMBO(ej_combo, RALT(KC_G)),    // É, é
+  COMBO(ss_combo, KC_CAPS),       // Caps via both shifts
+};
+
+// KEYMAPS ////////////////////////////////////////////////////////////////////
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
@@ -183,186 +147,95 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  ),
 };
 
-// STANDARD FUNCTIONS /////////////////////////////////////////////////////////
+// LIGHTING ///////////////////////////////////////////////////////////////////
 
-bool process_record_user(uint16_t keycode, keyrecord_t *record){
-  switch (keycode) {
-    case RESET:
-      if (record->event.pressed){
-        rgblight_mode(STARTUP_EFFECT);
-        rgblight_sethsv(RESET_LED_HSV);
-        wait_ms(50);
-        reset_keyboard();
-      }
-      else {
-        // do fuck all
-      }
-      break;
-    case MO(_FN):
-      if (record->event.pressed){
-        rgblight_mode(FN_EFFECT);
-      }
-      else {
-        rgblight_mode(prev_mode);
-      }
-      break;
-    case LY_UP:
-      if (record->event.pressed){
-        move_layer(true);
-        return false;
-      }
-      break;
-    case LY_DN:
-      if (record->event.pressed){
-        move_layer(false);
-        return false;
-      }
-      break;
-    case KC_CAPS:
-      if (record->event.pressed){
-        caps_effect_toggle();
-      }
-      break;
+// The only place that picks lights, apart from the bootloader warning below.
+// Everything is derived from the active layers and the host's Caps Lock state,
+// so there is nothing to keep in sync.
+//
+// Always use the _noeeprom functions here: the others write to EEPROM on every
+// call, and it only survives about 100k writes.
+static void update_lighting(layer_state_t layers, bool caps) {
+  uint8_t mode = STATIC_EFFECT;
+  if (layer_state_cmp(layers, _FN)) {
+    mode = FN_EFFECT;
+  } else if (caps) {
+    mode = CAPS_EFFECT;
+  }
 
-    // MACROS AND OTHER HELPFUL STUFF
-    case SKY_S1:
-      if(record->event.pressed){
-        tap_code(KC_ENT);
-        wait_ms(SKY_KEY_DELAY);
-        tap_code(KC_HOME);
-        wait_ms(SKY_KEY_DELAY);
-        tap_code(KC_ENT);
-      }
-      break;
-    case SKY_MK:
-      if(record->event.pressed){
-        tap_code(SKY_INTERACT_KEY);
-        wait_ms(SKY_KEY_DELAY);
-        tap_code(KC_Y);
-      }
-      break;
-    case SKY_MK2:
-      if(record->event.pressed){
-        tap_code(SKY_READY_KEY);
-        wait_ms(SKY_KEY_DELAY);
-        tap_code(KC_Y);
-      }
-      break;
-    case HLP_AR1:
-      if(record->event.pressed){
-        SEND_STRING("->");
-      }
-      break;
-    case HLP_AR2:
-      if(record->event.pressed){
-        SEND_STRING("=>");
-      }
-      break;
+  // Setting the mode restarts its animation, so only do it on a change.
+  if (rgblight_get_mode() != mode) {
+    rgblight_mode_noeeprom(mode);
+  }
+
+  if (layer_state_cmp(layers, _OSM)) {
+    rgblight_sethsv_noeeprom(OSM_LED_HSV);
+  } else if (layer_state_cmp(layers, _WM)) {
+    rgblight_sethsv_noeeprom(WM_LED_HSV);
+  } else {
+    rgblight_sethsv_noeeprom(QW_LED_HSV);
+  }
+}
+
+// QMK HOOKS //////////////////////////////////////////////////////////////////
+
+// Runs once at startup.
+void keyboard_post_init_user(void) {
+  layer_on(_WM);
+}
+
+// Runs whenever a layer turns on or off, whichever key caused it.
+layer_state_t layer_state_set_user(layer_state_t state) {
+  update_lighting(state, host_keyboard_led_state().caps_lock);
+  return state;
+}
+
+// Runs when the host changes Caps Lock (or Num Lock, or Scroll Lock).
+bool led_update_user(led_t led_state) {
+  update_lighting(layer_state, led_state.caps_lock);
+  return true;
+}
+
+// Runs just before a reset. Red means the board is waiting to be flashed.
+bool shutdown_user(bool jump_to_bootloader) {
+  if (jump_to_bootloader) {
+    rgblight_mode_noeeprom(STATIC_EFFECT);
+    rgblight_sethsv_noeeprom(BOOT_LED_HSV);
   }
   return true;
 }
 
-// COMBO HANDLER //////////////////////////////////////////////////////////////
-
-void process_combo_event(uint16_t combo_index, bool pressed) {
-  switch(combo_index) {
-    case AO_ARING:
-      if (pressed) {
-        tap_code16(RALT(KC_W));         // Å, å
-      }
-      break;
-    case AE_ADIAE:
-      if (pressed) {
-        tap_code16(RALT(KC_A));         // Ä, ä
-      }
-      break;
-    case EO_ODIAE:
-      if (pressed) {
-        tap_code16(RALT(KC_O));         // Ö, ö
-      }
-      break;
-    case EJ_EACUT:
-      if (pressed) {
-        tap_code16(RALT(KC_G));         // É, é
-      }
-      break;
-    case SS_CAPS:
-      if (pressed) {
-        tap_code(KC_CAPS);              // Caps
-        caps_effect_toggle();
-      }
-      break;
+// Returning false means "handled, QMK need not do anything else".
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+  if (!record->event.pressed) {
+    return true;
   }
-}
 
-// INIT FUNCTION //////////////////////////////////////////////////////////////
+  switch (keycode) {
+    case LY_UP:
+      layer_on(_WM);
+      return false;
+    case LY_DN:
+      layer_off(_WM);
+      return false;
 
-void keyboard_post_init_user(){
-  caps = false;
-  topmost_active_layer = _WM;
-
-  layer_on(_QW);
-  layer_on(_WM);
-
-  rgblight_sethsv(_WM_LED_HSV);
-  rgblight_mode_noeeprom(STARTUP_EFFECT);
-}
-
-// LAYER CONTROL FUNCTION /////////////////////////////////////////////////////
-
-void move_layer(bool up) {
-  switch (topmost_active_layer) {
-    case _WM:
-      if (! up) {
-        layer_off(topmost_active_layer);
-        topmost_active_layer = _QW;
-        rgblight_sethsv(_QW_LED_HSV);
-      }
-      break;
-    case _QW:
-      if (up) {
-        topmost_active_layer = _WM;
-        layer_on(topmost_active_layer);
-        rgblight_sethsv(_WM_LED_HSV);
-      break;
-    }
-  return;
+    case SKY_S1:
+      tap_code(KC_ENT);
+      wait_ms(SKY_KEY_DELAY);
+      tap_code(KC_HOME);
+      wait_ms(SKY_KEY_DELAY);
+      tap_code(KC_ENT);
+      return false;
+    case SKY_MK:
+      tap_code(SKY_INTERACT_KEY);
+      wait_ms(SKY_KEY_DELAY);
+      tap_code(KC_Y);
+      return false;
+    case SKY_MK2:
+      tap_code(SKY_READY_KEY);
+      wait_ms(SKY_KEY_DELAY);
+      tap_code(KC_Y);
+      return false;
   }
-}
-
-// COLOR DECOMPOSE FUNCTION ////////////////////////////////////////////////////
-
-void decompose_triple(uint8_t h, uint8_t s, uint8_t v,
-                      uint8_t *hp, uint8_t *sp, uint8_t *vp){
-  *hp = h;
-  *sp = s;
-  *vp = v;
-}
-
-// CAPS CONTROL FUNCTION //////////////////////////////////////////////////////
-
-void caps_effect_toggle(){
-  if (caps) {
-    // Caps is on, turn off.
-    caps = false;
-    rgblight_mode(STARTUP_EFFECT);
-    prev_mode = STARTUP_EFFECT;
-  }
-  else {
-    // Caps is off, turn on.
-    caps = true;
-    rgblight_mode(CAPS_EFFECT);
-    prev_mode = CAPS_EFFECT;
-  }
-}
-
-// LED CONTROL FOR ONE SHOT LAYER //////////////////////////////////////////////
-
-void oneshot_layer_changed_user(uint8_t layer) {
-  if (layer == _OSM) {
-    rgblight_sethsv(_OSM_LED_HSV);
-  }
-  else {
-    rgblight_sethsv(_WM_LED_HSV);
-  }
+  return true;
 }

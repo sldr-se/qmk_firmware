@@ -16,48 +16,40 @@
 
 #pragma once
 
-
-// place overrides here
+// Timing, in milliseconds
 #define ONESHOT_TIMEOUT 3000
-#undef DEBOUNCE
-#define DEBOUNCE 5
+#define COMBO_TERM 50
 
 // Allow the Make keycode
 #define ENABLE_COMPILE_KEYCODE
 
-// Define some LIGHTS and EFFECTS
+// NKRO on by default. Only applies when the EEPROM is reset; NK_TOGG changes it.
+#define NKRO_DEFAULT_ON true
 
-#define RESET_LED_HSV HSV_RED
-#define _WM_LED_HSV 5, 255, 255
-#define _QW_LED_HSV 100, 255, 255
-#define _OSM_LED_HSV HSV_GREEN
+// Colors, as hue, saturation, value
+#define BOOT_LED_HSV HSV_RED
+#define WM_LED_HSV 5, 255, 255
+#define QW_LED_HSV 100, 255, 255
+#define OSM_LED_HSV HSV_GREEN
 
-#define STARTUP_EFFECT RGBLIGHT_MODE_STATIC_LIGHT
-#define FN_EFFECT RGBLIGHT_MODE_SNAKE + 5
-#define CAPS_EFFECT RGBLIGHT_MODE_BREATHING + 3
-
-// Combo stuff
-#define COMBO_COUNT 5
-#define COMBO_TERM 50
+// Effects. The number added picks a variant of the effect.
+#define STATIC_EFFECT RGBLIGHT_MODE_STATIC_LIGHT
+#define FN_EFFECT (RGBLIGHT_MODE_SNAKE + 5)
+#define CAPS_EFFECT (RGBLIGHT_MODE_BREATHING + 3)
 
 // Skyrim macro stuff
 #define SKY_INTERACT_KEY KC_R
 #define SKY_READY_KEY KC_T
 #define SKY_KEY_DELAY 25
 
-// Enable NKRO by great force
-#define FORCE_NKRO
-
-/* USB Device descriptor parameter */
+// USB device descriptor
 #undef VENDOR_ID
 #undef PRODUCT_ID
 #undef DEVICE_VER
 #undef MANUFACTURER
 #undef PRODUCT
-#undef DESCRIPTION
 #define VENDOR_ID       0x51dc
 #define PRODUCT_ID      0x005e
 #define DEVICE_VER      0x0001
 #define MANUFACTURER    "SLDR"
 #define PRODUCT         "ID75 (idobo)"
-#define DESCRIPTION     "15x5 matrix keyboard"
