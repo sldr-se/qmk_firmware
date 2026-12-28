@@ -24,7 +24,7 @@
 enum planck_layers {
   _QWERTY,
   _WM,
-  _LOWER,
+  _LOWER,   // Keep _LOWER and _RAISE adjacent, their keymap is set as a range
   _RAISE,
   _ADJUST,
 };
@@ -32,16 +32,6 @@ enum planck_layers {
 // Layer clamps
 #define _BOTTOM_LAYER _QWERTY
 #define _TOP_LAYER _WM
-
-// Modifier macros
-#define _MOD_LCTL 0x1
-#define _MOD_LSFT 0x2
-#define _MOD_LALT 0x4
-#define _MOD_LGUI 0x8
-#define _MOD_RCTL 0x10
-#define _MOD_RSFT 0x20
-#define _MOD_RALT 0x40
-#define _MOD_RGUI 0x80
 
 // Variable declarations
 static uint8_t topmost_active_layer;
@@ -54,7 +44,12 @@ void move_layer_helper(uint8_t target);
 enum planck_keycodes {
   LY_UP = SAFE_RANGE,
   LY_DN,
-  MS_TOG
+  MS_TOG,
+  MUS_TOG,    // Muse mode on/off
+  MUS_SLO,    // Muse slower
+  MUS_FST,    // Muse faster
+  MUS_LO,     // Muse down an octave
+  MUS_HI      // Muse up an octave
 };
 
 #define LOWER MO(_LOWER)
@@ -124,36 +119,19 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______
 ),
 
-/* Lower
+/* Lower and Raise. Same keys on both, but they must be separate layers, since
+ * Adjust is what you get from holding the two together.
  * ,-----------------------------------------------------------------------------------.
- * |   `  |   1  |   2  |   3  |   4  |   5  |   6  |   7  |   8  |   9  |   0  |  DEL |
+ * |   `  |   1  |   2  |   3  |   4  |   5  |   6  |   7  |   8  |   9  |   0  |  Del |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |  F1  |  F2  |  F3  |  F4  |  F5  |  F6  |   [  |   ]  |   =  |   +  |   \  |
+ * |      |  F1  |  F2  |  F3  |  F4  |  F5  |  F6  |   [  |   ]  |   -  |   =  |   \  |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
  * |      |  F7  |  F8  |  F9  |  F10 |  F11 |  F12 |   (  |   )  |      |      |      |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
- * | Dl   |      |      |      | NOPE |             | NOPE | Home | PgUp | PgDn | End  |
+ * | Del  |      |      |      |      |      |      |      | Home | PgUp | PgDn | End  |
  * `-----------------------------------------------------------------------------------'
  */
-[_LOWER] = LAYOUT_planck_grid(
-    KC_GRV,  KC_1,    KC_2,    KC_3,    KC_4,    KC_5,    KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_DEL,
-    _______, KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,   KC_F6,   KC_LBRC, KC_RBRC, KC_MINS, KC_EQL,  KC_BSLS,
-    _______, KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F11,  KC_F12,  KC_LPRN, KC_RPRN, _______, _______, _______,
-    KC_DEL,  _______, _______, _______, _______, _______, _______, _______, KC_HOME, KC_PGUP, KC_PGDN, KC_END
-),
-
-/* Raise
- * ,-----------------------------------------------------------------------------------.
- * |   `  |   1  |   2  |   3  |   4  |   5  |   6  |   7  |   8  |   9  |   0  |  DEL |
- * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |  F1  |  F2  |  F3  |  F4  |  F5  |  F6  |   [  |   ]  |   =  |   +  |   \  |
- * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |  F7  |  F8  |  F9  |  F10 |  F11 |  F12 |   (  |   )  |      |      |      |
- * |------+------+------+------+------+------+------+------+------+------+------+------|
- * | Dl   |      |      |      | NOPE |             | NOPE | Home | PgUp | PgDn | End  |
- * `-----------------------------------------------------------------------------------'
- */
-[_RAISE] = LAYOUT_planck_grid(
+[_LOWER ... _RAISE] = LAYOUT_planck_grid(
     KC_GRV,  KC_1,    KC_2,    KC_3,    KC_4,    KC_5,    KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_DEL,
     _______, KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,   KC_F6,   KC_LBRC, KC_RBRC, KC_MINS, KC_EQL,  KC_BSLS,
     _______, KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F11,  KC_F12,  KC_LPRN, KC_RPRN, _______, _______, _______,
@@ -161,21 +139,20 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 ),
 
 /* Adjust (Lower + Raise)
- *                      v------------------------RGB CONTROL--------------------v
  * ,-----------------------------------------------------------------------------------.
- * | MAKE | Reset|Debug |      |      |      |      |      |      |      |      |  Del |
+ * | MAKE | Reset|Debug |      |      |      |      |      |      |      |      | Mouse|
  * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |      |      |Aud on|Audoff|AGnorm|AGswap|      |      |      |      |      |
+ * |      |      |      |Aud on|Audoff|AGnorm|AGswap|MuSlow|MuFast|MuLow |MuHigh|      |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
- * |      |      |      |Mus on|Musoff|MIDIon|MIDIof|      | MWUp | MWDn |      |      |
+ * |      |      |      |Mus on|Musoff| Muse |      |      | MWUp | MWDn |      |      |
  * |------+------+------+------+------+------+------+------+------+------+------+------|
  * |      |      |      |      |      |Lclick|Rclick|      | MLeft| M/LUp| M/LDn| MRght|
  * `-----------------------------------------------------------------------------------'
  */
 [_ADJUST] = LAYOUT_planck_grid(
     QK_MAKE, QK_BOOT, DB_TOGG, _______, _______, _______, _______, _______, _______, _______, _______, MS_TOG,
-    _______, _______, _______, AU_ON,   AU_OFF,  AG_NORM, AG_SWAP, _______, _______, _______, _______, _______,
-    _______, _______, _______, MU_ON,   MU_OFF,  MI_ON,   MI_OFF,  _______, MS_WHLU, MS_WHLD, _______, _______,
+    _______, _______, _______, AU_ON,   AU_OFF,  AG_NORM, AG_SWAP, MUS_SLO, MUS_FST, MUS_LO,  MUS_HI,  _______,
+    _______, _______, _______, MU_ON,   MU_OFF,  MUS_TOG, _______, _______, MS_WHLU, MS_WHLD, _______, _______,
     _______, _______, _______, _______, _______, MS_BTN1, MS_BTN2, _______, MS_LEFT, LY_UP,   LY_DN,   MS_RGHT
 )
 
@@ -224,6 +201,52 @@ void move_layer_helper(uint8_t target){
   }
 }
 
+// MUSE MODE ///////////////////////////////////////////////////////////////////
+
+// The keyboard improvises a tune by itself. Great for meetings.
+
+// Time between steps in the tune, in milliseconds. Lower is faster.
+#define MUSE_STEP_MIN 20
+#define MUSE_STEP_MAX 400
+#define MUSE_STEP_CHANGE 20
+
+// Lowest note of the tune, as a MIDI note number. 12 is one octave.
+#define MUSE_OFFSET_MIN 34
+#define MUSE_OFFSET_MAX 94
+#define MUSE_OFFSET_CHANGE 12
+
+static bool muse_mode = false;
+static uint16_t muse_step_ms = 120;
+static uint8_t muse_offset = 70;
+static uint8_t last_muse_note = 0;
+static uint16_t last_muse_step = 0;
+
+void set_muse_mode(bool on) {
+  if (on == muse_mode) {
+    return;
+  }
+  muse_mode = on;
+  last_muse_note = 0;
+  if (!on) {
+    stop_all_notes();
+  }
+}
+
+// Runs constantly, so it has to return quickly when there is nothing to play.
+void matrix_scan_user(void) {
+  if (!muse_mode || timer_elapsed(last_muse_step) < muse_step_ms) {
+    return;
+  }
+  last_muse_step = timer_read();
+
+  uint8_t muse_note = muse_offset + SCALE[muse_clock_pulse()];
+  if (muse_note != last_muse_note) {
+    stop_note(compute_freq_for_midi_note(last_muse_note));
+    play_note(compute_freq_for_midi_note(muse_note), 0xF);
+    last_muse_note = muse_note;
+  }
+}
+
 // MISC ////////////////////////////////////////////////////////////////////////
 
 #ifdef AUDIO_ENABLE
@@ -251,7 +274,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         mouse_on = !mouse_on;
       }
       return true;
-      break;
     case LY_UP:
       if (mouse_on) {
         if (p) {
@@ -263,7 +285,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         move_layer(true);
       }
       return true;
-      break;
     case LY_DN:
       if (mouse_on) {
         if (p) {
@@ -275,51 +296,34 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         move_layer(false);
       }
       return true;
-      break;
+    case MUS_TOG:
+      if (p) {
+        set_muse_mode(!muse_mode);
+      }
+      return false;
+    case MUS_SLO:
+      if (p && muse_step_ms < MUSE_STEP_MAX) {
+        muse_step_ms += MUSE_STEP_CHANGE;
+      }
+      return false;
+    case MUS_FST:
+      if (p && muse_step_ms > MUSE_STEP_MIN) {
+        muse_step_ms -= MUSE_STEP_CHANGE;
+      }
+      return false;
+    case MUS_LO:
+      if (p && muse_offset > MUSE_OFFSET_MIN) {
+        muse_offset -= MUSE_OFFSET_CHANGE;
+      }
+      return false;
+    case MUS_HI:
+      if (p && muse_offset < MUSE_OFFSET_MAX) {
+        muse_offset += MUSE_OFFSET_CHANGE;
+      }
+      return false;
   }
   return true;
 }
-
-bool muse_mode = false;
-uint8_t last_muse_note = 0;
-uint16_t muse_counter = 0;
-uint8_t muse_offset = 70;
-uint16_t muse_tempo = 50;
-
-#ifdef ENCODER_PRESENT
-bool encoder_update_user(uint8_t index, bool clockwise) {
-  if (muse_mode) {
-    if (IS_LAYER_ON(_RAISE)) {
-      if (clockwise) {
-        muse_offset++;
-      } else {
-        muse_offset--;
-      }
-    } else {
-      if (clockwise) {
-        muse_tempo+=1;
-      } else {
-        muse_tempo-=1;
-      }
-    }
-  } else {
-    if (clockwise) {
-      #ifdef MOUSEKEY_ENABLE
-        tap_code(KC_MS_WH_DOWN);
-      #else
-        tap_code(KC_PGDN);
-      #endif
-    } else {
-      #ifdef MOUSEKEY_ENABLE
-        tap_code(KC_MS_WH_UP);
-      #else
-        tap_code(KC_PGUP);
-      #endif
-    }
-  }
-    return true;
-}
-#endif
 
 bool dip_switch_update_user(uint8_t index, bool active) {
     switch (index) {
@@ -344,34 +348,10 @@ bool dip_switch_update_user(uint8_t index, bool active) {
             break;
         }
         case 1:
-            if (active) {
-                muse_mode = true;
-            } else {
-                muse_mode = false;
-            }
+            set_muse_mode(active);
+            break;
     }
     return true;
-}
-
-void matrix_scan_user(void) {
-#ifdef AUDIO_ENABLE
-    if (muse_mode) {
-        if (muse_counter == 0) {
-            uint8_t muse_note = muse_offset + SCALE[muse_clock_pulse()];
-            if (muse_note != last_muse_note) {
-                stop_note(compute_freq_for_midi_note(last_muse_note));
-                play_note(compute_freq_for_midi_note(muse_note), 0xF);
-                last_muse_note = muse_note;
-            }
-        }
-        muse_counter = (muse_counter + 1) % muse_tempo;
-    } else {
-        if (muse_counter) {
-            stop_all_notes();
-            muse_counter = 0;
-        }
-    }
-#endif
 }
 
 bool music_mask_user(uint16_t keycode) {
