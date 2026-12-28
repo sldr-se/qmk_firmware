@@ -1,4 +1,4 @@
-# A split-layout Workman layout for the ID75 v1
+# A Workman layout with a numpad for the ID75 v1
 
 Also includes some other fun quirks. It is very much a work in progress and a
 learning experience.
@@ -22,6 +22,21 @@ through.
 
 Arrow keys in the bottom right are ordered like Vim keys, except up and down
 are flipped, because I prefer having Up under the middle finger.
+
+## Numpad
+
+The three rightmost columns are a numpad, sort of. A real one has four columns,
+so the operators live on the function layer.
+
+| Base               | With FN                    |
+| ------------------ | -------------------------- |
+| Bksp, PrSc, NumLk  | Del, nothing, bootloader   |
+| 7, 8, 9            | /, \*, Insert              |
+| 4, 5, 6            | -, +, RGB toggle           |
+| 1, 2, 3            | F11, F12, nothing          |
+| ., 0, Enter        | `LY_DN`, `LY_UP`, build    |
+
+"Nothing" means the key does the same as without FN.
 
 ## Combos
 
